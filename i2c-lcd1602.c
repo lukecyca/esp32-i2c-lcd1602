@@ -100,15 +100,12 @@
 
 // Delays (microseconds)
 #define DELAY_POWER_ON            50000  // wait at least 40us after VCC rises to 2.7V
-#define DELAY_INIT_1               4500  // wait at least 4.1ms (fig 24, page 46)
-#define DELAY_INIT_2               4500  // wait at least 4.1ms (fig 24, page 46)
-#define DELAY_INIT_3                120  // wait at least 100us (fig 24, page 46)
 
 #define DELAY_CLEAR_DISPLAY        2000
 #define DELAY_RETURN_HOME          2000
 
-#define DELAY_ENABLE_PULSE_WIDTH      1  // enable pulse must be at least 450ns wide
-#define DELAY_ENABLE_PULSE_SETTLE    50  // command requires > 37us to settle (table 6 in datasheet)
+#define DELAY_ENABLE_PULSE_WIDTH      1
+#define DELAY_ENABLE_PULSE_SETTLE     4
 
 
 // Commands
@@ -313,116 +310,48 @@ esp_err_t i2c_lcd1602_init(i2c_lcd1602_info_t * i2c_lcd1602_info, smbus_info_t *
 
 esp_err_t i2c_lcd1602_reset(const i2c_lcd1602_info_t * i2c_lcd1602_info)
 {
-    esp_err_t first_err = ESP_OK;
-    esp_err_t last_err = ESP_FAIL;
+    esp_err_t first_err = 0, err = 0;
 
     // put Expander into known state - Register Select and Read/Write both low
-    if ((last_err = _write_to_expander(i2c_lcd1602_info, 0)) != ESP_OK)
+    if ((err = _write_to_expander(i2c_lcd1602_info, 0)) != ESP_OK)
     {
-        if (first_err == ESP_OK)
-            first_err = last_err;
-        ESP_LOGE(TAG, "reset: _write_to_expander 1 failed: %d", last_err);
+        ESP_LOGE(TAG, "reset: _write_to_expander 1 failed: %d", err);
+        first_err = first_err ? first_err : err;
     }
-
     ets_delay_us(DELAY_POWER_ON);
 
-    // put back into 8-bit mode (required for warm restart)
-    if ((last_err = _write_bot_nibble(i2c_lcd1602_info, 0x03)) != ESP_OK)
+    if (_is_init(i2c_lcd1602_info))
     {
-        if (first_err == ESP_OK)
-            first_err = last_err;
-        ESP_LOGE(TAG, "reset: _write_bot_nibble 1 failed: %d", last_err);
+        // https://sl-alex.net/embedded/2021/10/08/universal_initialization_of_hd44780_and_ws0010_displays/
+
+        uint8_t nibbles[] = {
+            0x3, 0x3, 0x3, 0x2, // HD44780 initialization
+
+            0x0, 0x0, 0x0, 0x0, 0x0, // WS0010 bus reset
+
+            // Previously we used this instead of the bus reset sequence above.
+            // It seemed to have the same effect.
+            // 0x3, 0x8, // Put into 8-bit mode
+
+            0x2, 0x2, 0x8, // Put into 4-bit mode
+
+            0x0, 0x8, // turn off
+            0x0, 0x1, // clear
+            0x0, 0x6, // cursor moves right
+            0x0, 0x2, // return home
+            0x0, 0xc, // display on
+        };
+
+        for (int i=0; i<sizeof(nibbles); i++) {
+            if ((err = _write_bot_nibble(i2c_lcd1602_info, nibbles[i])) != ESP_OK) {
+                ESP_LOGE(TAG, "reset: _write_bot_nibble %d failed: %d", i, err);
+                first_err = first_err ? first_err : err;
+            }
+            ets_delay_us(5);
+        }
     }
 
-    ets_delay_us(5000);
-
-    // turn off device (OLED only)
-    if ((last_err = _write_bot_nibble(i2c_lcd1602_info, 0x08)) != ESP_OK)
-    {
-        if (first_err == ESP_OK)
-            first_err = last_err;
-        ESP_LOGE(TAG, "reset: _write_bot_nibble 2 failed: %d", last_err);
-    }
-
-    ets_delay_us(5000);
-
-    // put into 4-bit mode
-    if ((last_err = _write_bot_nibble(i2c_lcd1602_info, 0x02)) != ESP_OK)
-    {
-        if (first_err == ESP_OK)
-            first_err = last_err;
-        ESP_LOGE(TAG, "reset: _write_bot_nibble 3 failed: %d", last_err);
-    }
-
-    ets_delay_us(5000);
-
-    // repeat
-    if ((last_err = _write_bot_nibble(i2c_lcd1602_info, 0x02)) != ESP_OK)
-    {
-        if (first_err == ESP_OK)
-            first_err = last_err;
-        ESP_LOGE(TAG, "reset: _write_bot_nibble 4 failed: %d", last_err);
-    }
-
-    ets_delay_us(5000);
-
-    // turn off
-    if ((last_err = _write_bot_nibble(i2c_lcd1602_info, 0x08)) != ESP_OK)
-    {
-        if (first_err == ESP_OK)
-            first_err = last_err;
-        ESP_LOGE(TAG, "reset: _write_bot_nibble 4 failed: %d", last_err);
-    }
-
-    ets_delay_us(5000);
-
-    // now we can use the command()/write() functions
-
-    // turn off
-    if ((last_err = _write_command(i2c_lcd1602_info, 0x08)) != ESP_OK)
-    {
-        if (first_err == ESP_OK)
-            first_err = last_err;
-        ESP_LOGE(TAG, "reset: _write_command 1 failed: %d", last_err);
-    }
-    ets_delay_us(5000);
-
-    // Clear Display
-    if ((last_err = i2c_lcd1602_clear(i2c_lcd1602_info)) != ESP_OK)
-    {
-        if (first_err == ESP_OK)
-            first_err = last_err;
-        ESP_LOGE(TAG, "reset: _write_command 2 failed: %d", last_err);
-    }
-    ets_delay_us(5000);
-
-    // Set Entry Mode
-    if ((last_err = _write_command(i2c_lcd1602_info, 0x06)) != ESP_OK)
-    {
-        if (first_err == ESP_OK)
-            first_err = last_err;
-        ESP_LOGE(TAG, "reset: _write_command 2 failed: %d", last_err);
-    }
-    ets_delay_us(5000);
-
-    // Home Cursor
-    if ((last_err = _write_command(i2c_lcd1602_info, 0x02)) != ESP_OK)
-    {
-        if (first_err == ESP_OK)
-            first_err = last_err;
-        ESP_LOGE(TAG, "reset: _write_command 2 failed: %d", last_err);
-    }
-    ets_delay_us(5000);
-
-    // Turn On - enable cursor & blink
-    if ((last_err = _write_command(i2c_lcd1602_info, 0x0C)) != ESP_OK)
-    {
-        if (first_err == ESP_OK)
-            first_err = last_err;
-        ESP_LOGE(TAG, "reset: _write_command 2 failed: %d", last_err);
-    }
-    ets_delay_us(5000);
-
+    // Return only the first error encountered
     return first_err;
 }
 
@@ -438,6 +367,51 @@ esp_err_t i2c_lcd1602_clear(const i2c_lcd1602_info_t * i2c_lcd1602_info)
         }
     }
     return err;
+}
+
+/*
+x_super_clear() is intended to be used instead of x_clear().
+Prior to clearing, it does a bus reset and quick reinitialization of the WS0010
+controller. This can recover from the dreaded "odd nibbles" issue where we lose
+sync of nibbles being in pairs, causing corruption of every command.
+
+https://sl-alex.net/embedded/2021/10/08/universal_initialization_of_hd44780_and_ws0010_displays/
+*/
+esp_err_t i2c_lcd1602_super_clear(const i2c_lcd1602_info_t * i2c_lcd1602_info)
+{
+    esp_err_t first_err = 0, err = 0;
+
+    if (_is_init(i2c_lcd1602_info))
+    {
+        uint8_t nibbles[] = {
+            0x0, 0x0, 0x0, 0x0, 0x0, // WS0010 bus reset
+
+            0x0, 0x8, // display off
+
+            // Previously we used this instead of the bus reset sequence above.
+            // It seemed to have the same effect.
+            // 0x3, 0x8, // Put into 8-bit mode
+
+            0x2, 0x2, 0x8, // Put into 4-bit mode
+
+            0x0, 0x8, // turn off
+            0x0, 0x1, // clear
+            0x0, 0x6, // cursor moves right
+            0x0, 0x2, // return home
+            0x0, 0xc, // display on
+        };
+
+        for (int i=0; i<sizeof(nibbles); i++) {
+            if ((err = _write_bot_nibble(i2c_lcd1602_info, nibbles[i])) != ESP_OK) {
+                ESP_LOGE(TAG, "super_clear: _write_bot_nibble %d failed: %d", i, err);
+                first_err = first_err ? first_err : err;
+            }
+            ets_delay_us(5);
+        }
+    }
+
+    // Return only the first error encountered
+    return first_err;
 }
 
 esp_err_t i2c_lcd1602_home(const i2c_lcd1602_info_t * i2c_lcd1602_info)
@@ -631,7 +605,16 @@ esp_err_t i2c_lcd1602_write_string(const i2c_lcd1602_info_t * i2c_lcd1602_info, 
             err = _write_data(i2c_lcd1602_info, string[i]);
         }
     }
+
     return err;
+}
+
+esp_err_t i2c_lcd1602_cmd(const i2c_lcd1602_info_t * i2c_lcd1602_info, uint8_t cmd) {
+    return _write_command(i2c_lcd1602_info, cmd);
+}
+
+esp_err_t i2c_lcd1602_cmd_nibble(const i2c_lcd1602_info_t * i2c_lcd1602_info, uint8_t cmd) {
+    return _write_bot_nibble(i2c_lcd1602_info, cmd);
 }
 
 

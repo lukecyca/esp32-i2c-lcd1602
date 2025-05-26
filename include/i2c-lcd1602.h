@@ -143,7 +143,6 @@ esp_err_t i2c_lcd1602_init(i2c_lcd1602_info_t * i2c_lcd1602_info, smbus_info_t *
  * @return ESP_OK if successful, otherwise an error constant.
  */
 esp_err_t i2c_lcd1602_reset(const i2c_lcd1602_info_t * i2c_lcd1602_info);
-
 /**
  * @brief Clears entire display (clears DDRAM) and returns cursor to home position.
  *        DDRAM content is cleared, CGRAM content is not changed.
@@ -152,6 +151,7 @@ esp_err_t i2c_lcd1602_reset(const i2c_lcd1602_info_t * i2c_lcd1602_info);
  * @return ESP_OK if successful, otherwise an error constant.
  */
 esp_err_t i2c_lcd1602_clear(const i2c_lcd1602_info_t * i2c_lcd1602_info);
+esp_err_t i2c_lcd1602_super_clear(const i2c_lcd1602_info_t * i2c_lcd1602_info);
 
 /**
  * @brief Move cursor to home position. Also resets any display shift that may have occurred.
@@ -325,6 +325,13 @@ esp_err_t i2c_lcd1602_write_char(const i2c_lcd1602_info_t * i2c_lcd1602_info, ui
  * @return ESP_OK if successful, otherwise an error constant.
  */
 esp_err_t i2c_lcd1602_write_string(const i2c_lcd1602_info_t * i2c_lcd1602_info, const char * string);
+
+/**
+ * @brief Commands for interactively sending a byte (or a nibble)
+ */
+esp_err_t i2c_lcd1602_cmd(const i2c_lcd1602_info_t * i2c_lcd1602_info, uint8_t cmd);
+esp_err_t i2c_lcd1602_cmd_nibble(const i2c_lcd1602_info_t * i2c_lcd1602_info, uint8_t cmd);
+
 
 #ifdef __cplusplus
 }

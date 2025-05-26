@@ -1,6 +1,8 @@
 # esp32-i2c-lcd1602
 
-[![Build Status](https://travis-ci.org/DavidAntliff/esp32-i2c-lcd1602.svg?branch=master)](https://travis-ci.org/DavidAntliff/esp32-i2c-lcd1602)
+## Fork
+
+This fork has been heavily modified for the Winstar WS0010 OLED character displays, which are mostly compaible with HD44780 but with some different timing and initialization requirements.
 
 ## Introduction
 
@@ -21,7 +23,7 @@ An example of this component in use can be found at [DavidAntliff/esp32-i2c-lcd1
  * Supports 16x2 LCD modules commonly found on Ebay and AliExpress, via a PCF8574A I/O Expander over the I2C bus (4-bit mode).
  * Backlight control.
  * Supports dynamic and static allocation of device instance, with no global variables.
- * Works with multiple displays (set unique I2C addresses for each device). 
+ * Works with multiple displays (set unique I2C addresses for each device).
  * Supports all HD44780-compatible features except for retrieval of data from the device.
  * Provides some symbolic definitions for commmonly used characters (ROM Code A00: English/Asian character set).
 
@@ -45,7 +47,7 @@ The code in this project is licensed under the MIT license - see LICENSE for det
  * [HD44780 datasheet](https://www.sparkfun.com/datasheets/LCD/HD44780.pdf)
  * [PCF8574A Remote 8-bit I/O Expander for I2C Bus](http://www.ti.com/lit/ds/symlink/pcf8574a.pdf)
  * [Espressif IoT Development Framework for ESP32](https://github.com/espressif/esp-idf)
- 
+
 ## Acknowledgements
 
  * Inspired by the Arduino [DFRobot sample code](http://www.dfrobot.com/image/data/DFR0154/LiquidCrystal_I2Cv1-1.rar).
