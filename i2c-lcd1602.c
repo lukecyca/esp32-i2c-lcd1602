@@ -205,9 +205,9 @@ static esp_err_t _write_to_expander(const i2c_lcd1602_info_t * i2c_lcd1602_info,
 static esp_err_t _strobe_enable(const i2c_lcd1602_info_t * i2c_lcd1602_info, uint8_t data)
 {
     esp_err_t err1 = _write_to_expander(i2c_lcd1602_info, data | FLAG_ENABLE);
-    ets_delay_us(DELAY_ENABLE_PULSE_WIDTH);
+    esp_rom_delay_us(DELAY_ENABLE_PULSE_WIDTH);
     esp_err_t err2 = _write_to_expander(i2c_lcd1602_info, data & ~FLAG_ENABLE);
-    ets_delay_us(DELAY_ENABLE_PULSE_SETTLE);
+    esp_rom_delay_us(DELAY_ENABLE_PULSE_SETTLE);
     return err1 ? err1 : err2;
 }
 
@@ -296,7 +296,7 @@ esp_err_t i2c_lcd1602_init(i2c_lcd1602_info_t * i2c_lcd1602_info, smbus_info_t *
         // See page 45/46 of HD44780 data sheet for the initialisation procedure.
 
         // Wait at least 40ms after power rises above 2.7V before sending commands.
-        ets_delay_us(DELAY_POWER_ON);
+        esp_rom_delay_us(DELAY_POWER_ON);
 
         err = i2c_lcd1602_reset(i2c_lcd1602_info);
     }
@@ -318,7 +318,7 @@ esp_err_t i2c_lcd1602_reset(const i2c_lcd1602_info_t * i2c_lcd1602_info)
         ESP_LOGE(TAG, "reset: _write_to_expander 1 failed: %d", err);
         first_err = first_err ? first_err : err;
     }
-    ets_delay_us(DELAY_POWER_ON);
+    esp_rom_delay_us(DELAY_POWER_ON);
 
     if (_is_init(i2c_lcd1602_info))
     {
@@ -347,7 +347,7 @@ esp_err_t i2c_lcd1602_reset(const i2c_lcd1602_info_t * i2c_lcd1602_info)
                 ESP_LOGE(TAG, "reset: _write_bot_nibble %d failed: %d", i, err);
                 first_err = first_err ? first_err : err;
             }
-            ets_delay_us(5);
+            esp_rom_delay_us(5);
         }
     }
 
@@ -363,7 +363,7 @@ esp_err_t i2c_lcd1602_clear(const i2c_lcd1602_info_t * i2c_lcd1602_info)
         err = _write_command(i2c_lcd1602_info, COMMAND_CLEAR_DISPLAY);
         if (err == ESP_OK)
         {
-            ets_delay_us(DELAY_CLEAR_DISPLAY);
+            esp_rom_delay_us(DELAY_CLEAR_DISPLAY);
         }
     }
     return err;
@@ -406,7 +406,7 @@ esp_err_t i2c_lcd1602_super_clear(const i2c_lcd1602_info_t * i2c_lcd1602_info)
                 ESP_LOGE(TAG, "super_clear: _write_bot_nibble %d failed: %d", i, err);
                 first_err = first_err ? first_err : err;
             }
-            ets_delay_us(5);
+            esp_rom_delay_us(5);
         }
     }
 
@@ -422,7 +422,7 @@ esp_err_t i2c_lcd1602_home(const i2c_lcd1602_info_t * i2c_lcd1602_info)
         err = _write_command(i2c_lcd1602_info, COMMAND_RETURN_HOME);
         if (err == ESP_OK)
         {
-            ets_delay_us(DELAY_RETURN_HOME);
+            esp_rom_delay_us(DELAY_RETURN_HOME);
         }
     }
     return err;
